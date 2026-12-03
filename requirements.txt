@@ -1,0 +1,8 @@
+# Production dependencies installed inside the Google Cloud Run container.
+# Local Cloudtop preview runs on Python 3.13 stdlib with zero pip dependencies.
+google-genai>=2.34.0
+google-adk>=1.0.0
+google-cloud-pubsub>=2.27.0
+google-cloud-build>=3.29.0
+google-cloud-secret-manager>=2.22.0
+pydantic>=2.9.0

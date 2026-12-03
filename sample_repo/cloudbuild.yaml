@@ -1,0 +1,7 @@
+# Immutable Cloud Build pipeline definition — protected from agent edits
+steps:
+  - name: python:3.13-slim
+    entrypoint: python3
+    args: ["-m", "unittest", "discover", "-s", "tests", "-v"]
+options:
+  logging: CLOUD_LOGGING_ONLY

@@ -1,0 +1,31 @@
+# Multi-stage Google Cloud Run image for the Autonomous AI Coding Agent System
+FROM python:3.13-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PORT=8080 \
+    DEMO_DATA_DIR=/tmp/demo_runtime
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      git \
+      ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+COPY requirements.txt /app/requirements.txt
+RUN pip install --no-cache-dir --upgrade pip \
+    && pip install --no-cache-dir -r /app/requirements.txt
+
+COPY app /app/app
+COPY sample_repo /app/sample_repo
+
+# Run as least-privilege non-root user
+RUN useradd --create-home --shell /bin/bash agentuser \
+    && mkdir -p /tmp/demo_runtime \
+    && chown -R agentuser:agentuser /app /tmp/demo_runtime
+
+USER agentuser
+EXPOSE 8080
+
+CMD ["python3", "-m", "app.server"]

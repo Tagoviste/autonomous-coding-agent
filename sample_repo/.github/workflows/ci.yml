@@ -1,0 +1,11 @@
+name: Cymbal Billing CI
+on:
+  pull_request:
+    branches: [main]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run Unit Tests
+        run: python3 -m unittest discover -s tests -v

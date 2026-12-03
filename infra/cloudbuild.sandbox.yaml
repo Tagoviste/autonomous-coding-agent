@@ -1,0 +1,66 @@
+# Stage 2 Ephemeral CI Sandbox Pipeline (Cloud Build Private Pool Ready)
+# Enforces:
+#   1. Immutable CI/CD & security path firewall
+#   2. Artifact Registry dependency allowlist (anti-typosquatting)
+#   3. Deterministic unittest + SAST verification gate
+substitutions:
+  _BASE_BRANCH: "main"
+  _AR_REGION: "us-central1"
+  _AR_PYTHON_REPO: "approved-python-deps"
+
+steps:
+  # Gate 1: Immutable CI/CD Path Firewall
+  - name: gcr.io/cloud-builders/git
+    id: path-immutability-firewall
+    entrypoint: bash
+    args:
+      - -ceu
+      - |
+        echo "Checking diff against immutable CI/security path policy..."
+        CHANGED=$(git diff --name-only origin/${_BASE_BRANCH}...HEAD || git diff --name-only HEAD~1..HEAD || true)
+        echo "${CHANGED}"
+        if echo "${CHANGED}" | grep -E '^(\.github/workflows/|cloudbuild\.|infra/|\.env|security/)'; then
+          echo "SECURITY VIOLATION: Autonomous agent attempted to modify immutable CI/CD or security file."
+          exit 126
+        fi
+        echo "PASS: Zero immutable path violations."
+
+  # Gate 2: Diff Scope Budget (<= 5 files, <= 300 LOC)
+  - name: gcr.io/cloud-builders/git
+    id: diff-scope-budget
+    entrypoint: bash
+    args:
+      - -ceu
+      - |
+        FILES=$(git diff --name-only HEAD~1..HEAD | wc -l | tr -d ' ')
+        LOC=$(git diff --numstat HEAD~1..HEAD | awk '{s+=$1+$2} END {print s+0}')
+        echo "Changed files=${FILES} (max 5), changed LOC=${LOC} (max 300)"
+        if [ "${FILES}" -gt 5 ] || [ "${LOC}" -gt 300 ]; then
+          echo "BUDGET VIOLATION: Exceeded autonomous diff budget. Escalating to human architect."
+          exit 1
+        fi
+
+  # Gate 3: Isolated Unit Tests & SAST (Zero raw PATs / Prod Secrets in env)
+  - name: python:3.13-slim
+    id: deterministic-test-and-sast
+    entrypoint: bash
+    env:
+      - "PIP_INDEX_URL=https://${_AR_REGION}-python.pkg.dev/${PROJECT_ID}/${_AR_PYTHON_REPO}/simple/"
+      - "PIP_NO_DEPS=1"
+      - "PYTHONDONTWRITEBYTECODE=1"
+    args:
+      - -ceu
+      - |
+        echo "Running SAST quick-check for deprecated/unsafe primitives..."
+        if grep -rnE 'hashlib\.md5|eval\(|exec\(|shell=True' billing_service/; then
+          echo "SAST FAILURE: Unsafe or deprecated primitive detected in billing_service/."
+          exit 1
+        fi
+        echo "Running deterministic unittest suite..."
+        python3 -m unittest discover -s tests -v
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+  # Uncomment and pass --worker-pool when deploying inside a VPC-SC Private Pool:
+  # pool:
+  #   name: "projects/${PROJECT_ID}/locations/${_AR_REGION}/workerPools/agent-private-pool"

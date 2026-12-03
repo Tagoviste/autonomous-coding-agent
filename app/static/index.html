@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Autonomous AI Coding Agent System · Google Cloud Control Plane</title>
+  <style>
+    :root {
+      --g-blue: #4285F4;
+      --g-blue-dark: #1967D2;
+      --g-blue-bg: #E8F0FE;
+      --g-green: #34A853;
+      --g-green-dark: #137333;
+      --g-green-bg: #E6F4EA;
+      --g-yellow: #FBBC04;
+      --g-yellow-dark: #B06000;
+      --g-yellow-bg: #FEF7E0;
+      --g-red: #EA4335;
+      --g-red-dark: #C5221F;
+      --g-red-bg: #FCE8E6;
+      --ink: #202124;
+      --muted: #5F6368;
+      --border: #DADCE0;
+      --surface: #FFFFFF;
+      --surface-alt: #F8F9FA;
+      --code-bg: #1E1F22;
+      --code-ink: #E8EAED;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--surface-alt);
+      color: var(--ink);
+      line-height: 1.45;
+    }
+
+    /* 4-color Google Cloud brand bar */
+    .brand-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      height: 5px;
+      width: 100%;
+    }
+    .brand-bar span:nth-child(1) { background: var(--g-blue); }
+    .brand-bar span:nth-child(2) { background: var(--g-red); }
+    .brand-bar span:nth-child(3) { background: var(--g-yellow); }
+    .brand-bar span:nth-child(4) { background: var(--g-green); }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .title-block h1 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .title-block .subtitle {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+      border: 1px solid transparent;
+    }
+    .badge-blue { background: var(--g-blue-bg); color: var(--g-blue-dark); border-color: #D2E3FC; }
+    .badge-green { background: var(--g-green-bg); color: var(--g-green-dark); border-color: #CEEAD6; }
+    .badge-yellow { background: var(--g-yellow-bg); color: var(--g-yellow-dark); border-color: #FEEFC3; }
+    .badge-red { background: var(--g-red-bg); color: var(--g-red-dark); border-color: #FAD2CF; }
+    .badge-dark { background: #202124; color: #FFFFFF; }
+    .badge-neutral { background: #F1F3F4; color: var(--muted); border-color: var(--border); }
+
+    .controls-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 8px;
+    }
+    .control-group select {
+      border: none;
+      background: transparent;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+      outline: none;
+      cursor: pointer;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 13px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      transition: all 0.14s ease;
+    }
+    button:hover:not(:disabled) { background: #F1F3F4; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--g-blue-dark);
+      color: #FFFFFF;
+      border-color: var(--g-blue-dark);
+    }
+    .btn-primary:hover:not(:disabled) { background: #1557B0; }
+    .btn-green {
+      background: var(--g-green-dark);
+      color: #FFFFFF;
+      border-color: var(--g-green-dark);
+    }
+    .btn-green:hover:not(:disabled) { background: #0D652D; }
+    .btn-sm { padding: 4px 10px; font-size: 11.5px; }
+
+    /* Main two-column workspace */
+    .layout {
+      display: grid;
+      grid-template-columns: 350px 1fr;
+      gap: 18px;
+      padding: 18px 24px 32px;
+      max-width: 1580px;
+      margin: 0 auto;
+    }
+    @media (max-width: 1050px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .panel-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #FCFDFD;
+    }
+    .panel-header h2 {
+      margin: 0;
+      font-size: 13.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--ink);
+    }
+    .panel-body { padding: 14px 16px; }
+
+    /* Scenario cards */
+    .scenario-card {
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--g-blue);
+      border-radius: 6px;
+      padding: 11px 12px;
+      margin-bottom: 10px;
+      background: var(--surface);
+      transition: border-color 0.14s, box-shadow 0.14s;
+    }
+    .scenario-card:hover { box-shadow: 0 2px 8px rgba(32,33,36,0.08); }
+    .scenario-card.cat-green { border-left-color: var(--g-green); }
+    .scenario-card.cat-yellow { border-left-color: var(--g-yellow); }
+    .scenario-card.cat-red { border-left-color: var(--g-red); }
+    .scenario-card.cat-blue { border-left-color: var(--g-blue); }
+
+    .scenario-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 5px;
+      gap: 8px;
+    }
+    .ticket-key {
+      font-family: 'Roboto Mono', monospace;
+      font-weight: 700;
+      font-size: 12px;
+      color: var(--g-blue-dark);
+    }
+    .scenario-title {
+      font-size: 13px;
+      font-weight: 600;
+      margin: 0 0 5px;
+      color: var(--ink);
+    }
+    .scenario-desc {
+      font-size: 11.8px;
+      color: var(--muted);
+      margin: 0 0 9px;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .scenario-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    /* Pipeline Stepper */
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 900px) {
+      .stepper { grid-template-columns: 1fr; }
+    }
+    .step-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 4px solid #BDC1C6;
+      border-radius: 6px;
+      padding: 10px 11px;
+      position: relative;
+    }
+    .step-card.active { border-top-color: var(--g-blue); background: #F8FBFF; }
+    .step-card.done { border-top-color: var(--g-green); }
+    .step-card.warn { border-top-color: var(--g-yellow); background: #FFFDF5; }
+    .step-card.blocked { border-top-color: var(--g-red); background: #FFF8F7; }
+    .step-num {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--muted);
+      letter-spacing: 0.4px;
+    }
+    .step-title { font-size: 12.5px; font-weight: 700; margin: 2px 0 3px; }
+    .step-meta {
+      font-size: 11px;
+      color: var(--muted);
+      font-family: 'Roboto Mono', monospace;
+    }
+
+    /* Telemetry Strip */
+    .metrics-strip {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 900px) {
+      .metrics-strip { grid-template-columns: repeat(2, 1fr); }
+    }
+    .metric-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 9px 12px;
+    }
+    .metric-label { font-size: 10.5px; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+    .metric-value { font-size: 15px; font-weight: 700; margin-top: 2px; font-family: 'Roboto Mono', monospace; }
+    .metric-sub { font-size: 10.5px; color: var(--muted); margin-top: 1px; }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 4px;
+      border-bottom: 1px solid var(--border);
+      padding: 0 16px;
+      background: #FCFDFD;
+      overflow-x: auto;
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      border-bottom: 3px solid transparent;
+      border-radius: 0;
+      padding: 11px 14px;
+      font-size: 12.5px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .tab-btn.active {
+      color: var(--g-blue-dark);
+      border-bottom-color: var(--g-blue-dark);
+    }
+
+    .tab-pane { display: none; padding: 16px; }
+    .tab-pane.active { display: block; }
+
+    /* Audit Stream */
+    .event-row {
+      display: grid;
+      grid-template-columns: 76px 155px 1fr;
+      gap: 10px;
+      padding: 8px 10px;
+      border-bottom: 1px solid #F1F3F4;
+      font-size: 12.3px;
+      align-items: start;
+    }
+    .event-row:last-child { border-bottom: none; }
+    .event-time { font-family: 'Roboto Mono', monospace; font-size: 11px; color: var(--muted); }
+    .event-stage { font-weight: 700; font-size: 11.5px; }
+    .event-row.level-SUCCESS .event-stage { color: var(--g-green-dark); }
+    .event-row.level-WARN .event-stage { color: var(--g-yellow-dark); }
+    .event-row.level-ERROR .event-stage,
+    .event-row.level-SECURITY .event-stage { color: var(--g-red-dark); }
+    .event-row.level-SECURITY { background: #FFF5F4; border-left: 3px solid var(--g-red); }
+    .event-comp {
+      font-size: 11px;
+      color: var(--muted);
+      font-family: 'Roboto Mono', monospace;
+      margin-bottom: 2px;
+    }
+
+    /* Artifact Cards */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .artifact-card {
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--g-blue);
+      border-radius: 6px;
+      padding: 13px 15px;
+      background: #FFFFFF;
+    }
+    .artifact-card.green { border-top-color: var(--g-green); }
+    .artifact-card.yellow { border-top-color: var(--g-yellow); }
+    .artifact-card.red { border-top-color: var(--g-red); }
+    .artifact-card h3 { margin: 0 0 8px; font-size: 14px; }
+    .artifact-card ul, .artifact-card ol { margin: 6px 0; padding-left: 19px; font-size: 12.3px; }
+    .artifact-card li { margin-bottom: 4px; }
+
+    /* Terminal / Diff blocks */
+    pre.code-block {
+      background: var(--code-bg);
+      color: var(--code-ink);
+      padding: 12px 14px;
+      border-radius: 6px;
+      font-family: 'Roboto Mono', monospace;
+      font-size: 11.5px;
+      overflow-x: auto;
+      line-height: 1.48;
+      margin: 8px 0;
+      max-height: 360px;
+    }
+    .diff-add { color: #81C995; background: rgba(52,168,83,0.16); display: block; }
+    .diff-del { color: #F28B82; background: rgba(234,67,53,0.16); display: block; }
+    .diff-hunk { color: #8AB4F8; display: block; }
+
+    /* PR Suggestion Card */
+    .suggestion-card {
+      border: 1px solid #FAD2CF;
+      border-left: 4px solid var(--g-yellow);
+      border-radius: 6px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      background: #FFFDF9;
+    }
+    .suggestion-card.applied {
+      border-color: #CEEAD6;
+      border-left-color: var(--g-green);
+      background: #F6FBF7;
+    }
+
+    /* Human Merge Banner */
+    .merge-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      padding: 14px 16px;
+      border-radius: 8px;
+      border: 1px solid #CEEAD6;
+      background: var(--g-green-bg);
+      margin-bottom: 14px;
+    }
+    .merge-banner.merged {
+      background: #202124;
+      color: #FFFFFF;
+      border-color: #202124;
+    }
+    .merge-banner.blocked {
+      background: var(--g-red-bg);
+      border-color: #FAD2CF;
+    }
+    .merge-banner.halted {
+      background: var(--g-yellow-bg);
+      border-color: #FEEFC3;
+    }
+
+    /* Custom Ticket Form */
+    .form-field { margin-bottom: 8px; }
+    .form-field label { display: block; font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 3px; }
+    .form-field input, .form-field textarea {
+      width: 100%;
+      padding: 7px 9px;
+      font-family: inherit;
+      font-size: 12px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+    }
+
+    .git-log-item {
+      font-family: 'Roboto Mono', monospace;
+      font-size: 11px;
+      padding: 5px 0;
+      border-bottom: 1px solid #F1F3F4;
+      display: flex;
+      gap: 8px;
+    }
+    .git-sha { color: var(--g-blue-dark); font-weight: 700; flex-shrink: 0; }
+    .empty-state {
+      text-align: center;
+      padding: 46px 24px;
+      color: var(--muted);
+    }
+    .empty-state h3 { color: var(--ink); margin-bottom: 6px; }
+  </style>
+</head>
+<body>
+  <div class="brand-bar"><span></span><span></span><span></span><span></span></div>
+
+  <header>
+    <div class="title-block">
+      <h1>
+        Autonomous AI Coding Agent System
+        <span id="runtime-badge" class="badge badge-blue">Loading...</span>
+      </h1>
+      <div class="subtitle">
+        Google Cloud Blueprint · Cloud Run + Pub/Sub · Vertex AI Agent Engine (ADK) · Google Antigravity CLI (<code>agy</code>) · Gemini 4
+      </div>
+    </div>
+
+    <div class="controls-bar">
+      <div class="control-group">
+        <span>Backend:</span>
+        <select id="exec-mode-select" onchange="updateConfig()">
+          <option value="hybrid">Hybrid (Live → Fallback)</option>
+          <option value="simulated">Simulated (Offline Safe)</option>
+          <option value="live">Live Vertex AI Only</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <span>Gemini 4 Track:</span>
+        <select id="sla-track-select" onchange="updateConfig()">
+          <option value="short-term">Frontier (Hydrogen · Neon · Carbon)</option>
+          <option value="long-term">12-Mo SLA (3.8-Flash · Argon)</option>
+        </select>
+      </div>
+      <button onclick="resetRepo()">Reset Git Repo</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- LEFT SIDEBAR: JIRA TICKET SIMULATOR & GIT LOG -->
+    <aside style="display:flex; flex-direction:column; gap:16px;">
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Jira Webhook Simulator</h2>
+          <span class="badge badge-neutral">HMAC-SHA256</span>
+        </div>
+        <div class="panel-body">
+          <div id="scenario-list"></div>
+
+          <details style="margin-top:10px; border-top:1px solid var(--border); padding-top:10px;">
+            <summary style="cursor:pointer; font-size:12px; font-weight:700; color:var(--g-blue-dark);">
+              + Dispatch Custom Jira Ticket
+            </summary>
+            <div style="margin-top:10px;">
+              <div class="form-field">
+                <label>Ticket Key</label>
+                <input id="custom-key" value="PAY-410" />
+              </div>
+              <div class="form-field">
+                <label>Summary</label>
+                <input id="custom-summary" placeholder="e.g., Fix VAT rounding in billing_service/pricing.py" />
+              </div>
+              <div class="form-field">
+                <label>Description</label>
+                <textarea id="custom-desc" rows="3" placeholder="Provide concrete files & technical detail (or leave vague to test Stage 1 Halt)"></textarea>
+              </div>
+              <div class="form-field">
+                <label>Acceptance Criteria (one per line)</label>
+                <textarea id="custom-ac" rows="2" placeholder="Use Decimal with ROUND_HALF_UP&#10;Add unit tests in tests/test_pricing.py"></textarea>
+              </div>
+              <button class="btn-primary" style="width:100%;" onclick="dispatchCustomTicket()">
+                Send Signed Webhook → Cloud Run (202)
+              </button>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Recent Runs</h2>
+          <span id="run-count" class="badge badge-neutral">0</span>
+        </div>
+        <div class="panel-body" id="recent-runs" style="max-height:190px; overflow-y:auto;">
+          <div style="font-size:12px; color:var(--muted);">No pipeline runs yet. Select a Jira ticket above.</div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Live Git Repo (<code>main</code>)</h2>
+          <span class="badge badge-green">Protected</span>
+        </div>
+        <div class="panel-body" id="git-log-box" style="max-height:185px; overflow-y:auto;"></div>
+      </section>
+    </aside>
+
+    <!-- RIGHT WORKBENCH: LIVE PIPELINE + VERIFIABLE ARTIFACTS -->
+    <section>
+      <div id="empty-workbench" class="panel empty-state">
+        <h3>Launch an End-to-End Autonomous Coding Run</h3>
+        <p style="max-width:600px; margin:0 auto 14px; font-size:13.5px;">
+          Pick one of the four Jira tickets on the left to watch the full GCP event-driven pipeline execute live:
+          HMAC-verified Cloud Run Ingress (<code>HTTP 202</code>) → Pub/Sub → <strong><code>gemini-4-hydrogen</code></strong> Gatekeeper →
+          <strong><code>gemini-4-neon</code> + Antigravity CLI</strong> inside an isolated sandbox →
+          <strong><code>gemini-4-carbon</code></strong> independent PR review → <strong>Human Engineer Merge</strong>.
+        </p>
+        <button class="btn-primary" onclick="triggerScenario('PAY-401')">
+          Run Recommended Demo: PAY-401 (CI Self-Heal Loop)
+        </button>
+      </div>
+
+      <div id="active-workbench" style="display:none;">
+        <!-- Action / Verdict Banner -->
+        <div id="status-banner"></div>
+
+        <!-- 5-Stage Pipeline Stepper -->
+        <div class="stepper" id="pipeline-stepper"></div>
+
+        <!-- Gemini 4 Token / Cache / Cost Strip -->
+        <div class="metrics-strip" id="metrics-strip"></div>
+
+        <!-- Tabbed Artifact Workbench -->
+        <div class="panel">
+          <div class="tabs">
+            <button class="tab-btn active" data-tab="stream" onclick="switchTab('stream')">Live Pipeline Stream</button>
+            <button class="tab-btn" data-tab="artifacts" onclick="switchTab('artifacts')">Verifiable Artifacts (Plan &amp; Walkthrough)</button>
+            <button class="tab-btn" data-tab="sandbox" onclick="switchTab('sandbox')">Cloud Build Sandbox &amp; Security</button>
+            <button class="tab-btn" data-tab="review" onclick="switchTab('review')">Independent PR Review &amp; Git Diff</button>
+          </div>
+
+          <div id="tab-stream" class="tab-pane active"></div>
+          <div id="tab-artifacts" class="tab-pane"></div>
+          <div id="tab-sandbox" class="tab-pane"></div>
+          <div id="tab-review" class="tab-pane"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let currentRun = null;
+    let currentConfig = null;
+    let activeEventSource = null;
+    let activeTab = 'stream';
+
+    function esc(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    async function init() {
+      await Promise.all([loadConfig(), loadScenarios(), loadRuns(), loadGitLog()]);
+    }
+
+    async function loadConfig() {
+      const res = await fetch('/api/config');
+      const data = await res.json();
+      currentConfig = data.config;
+      document.getElementById('exec-mode-select').value = data.config.execution_mode;
+      document.getElementById('sla-track-select').value = data.config.sla_track;
+      const badge = document.getElementById('runtime-badge');
+      badge.textContent = data.gcp.runtime + (data.config.gcp_project_id ? ` · ${data.config.gcp_project_id}` : '');
+      badge.className = data.config.on_cloud_run ? 'badge badge-green' : 'badge badge-blue';
+    }
+
+    async function updateConfig() {
+      const execution_mode = document.getElementById('exec-mode-select').value;
+      const sla_track = document.getElementById('sla-track-select').value;
+      const res = await fetch('/api/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ execution_mode, sla_track })
+      });
+      const data = await res.json();
+      currentConfig = data.config;
+      if (currentRun) renderRun(currentRun);
+    }
+
+    async function loadScenarios() {
+      const res = await fetch('/api/scenarios');
+      const scenarios = await res.json();
+      const container = document.getElementById('scenario-list');
+      container.innerHTML = scenarios.map(s => {
+        let cls = 'cat-green', badgeCls = 'badge-green';
+        if (s.key === 'PAY-402') { cls = 'cat-yellow'; badgeCls = 'badge-yellow'; }
+        else if (s.key === 'PAY-403') { cls = 'cat-blue'; badgeCls = 'badge-blue'; }
+        else if (s.key === 'SEC-999') { cls = 'cat-red'; badgeCls = 'badge-red'; }
+        return `
+          <div class="scenario-card ${cls}">
+            <div class="scenario-top">
+              <span class="ticket-key">${esc(s.key)}</span>
+              <span class="badge ${badgeCls}">${esc(s.priority)}</span>
+            </div>
+            <div class="scenario-title">${esc(s.summary)}</div>
+            <div class="scenario-desc">${esc(s.description)}</div>
+            <div class="scenario-footer">
+              <span style="font-size:10.5px; color:var(--muted); font-weight:600;">${esc(s.category)}</span>
+              <button class="btn-primary btn-sm" onclick="triggerScenario('${esc(s.key)}')">Run</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function loadRuns() {
+      const res = await fetch('/api/runs');
+      const runs = await res.json();
+      document.getElementById('run-count').textContent = runs.length;
+      const box = document.getElementById('recent-runs');
+      if (!runs.length) {
+        box.innerHTML = '<div style="font-size:12px; color:var(--muted);">No pipeline runs yet. Select a Jira ticket above.</div>';
+        return;
+      }
+      box.innerHTML = runs.map(r => `
+        <div onclick="selectRun('${esc(r.run_id)}')" style="cursor:pointer; padding:6px 8px; border-radius:5px; margin-bottom:4px; border:1px solid ${currentRun && currentRun.run_id === r.run_id ? '#4285F4' : '#ECEFF1'}; background:${currentRun && currentRun.run_id === r.run_id ? '#F8FBFF' : '#FFF'}; display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <strong style="font-size:12px; font-family:'Roboto Mono',monospace;">${esc(r.ticket.key)}</strong>
+            <span style="font-size:11px; color:var(--muted); margin-left:6px;">${esc(r.run_id)}</span>
+          </div>
+          ${statusBadge(r.status)}
+        </div>
+      `).join('');
+    }
+
+    async function loadGitLog() {
+      const res = await fetch('/api/repo/log');
+      const data = await res.json();
+      document.getElementById('git-log-box').innerHTML = (data.commits || []).map(c => `
+        <div class="git-log-item">
+          <span class="git-sha">${esc(c.sha)}</span>
+          <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${esc(c.subject)}">${esc(c.subject)}</span>
+        </div>
+      `).join('');
+    }
+
+    async function resetRepo() {
+      await fetch('/api/repo/reset', { method: 'POST' });
+      await loadGitLog();
+    }
+
+    async function triggerScenario(key) {
+      const res = await fetch('/api/trigger', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ scenario_key: key })
+      });
+      const data = await res.json();
+      subscribeToRun(data.run_id, data.run);
+    }
+
+    async function dispatchCustomTicket() {
+      const key = document.getElementById('custom-key').value.trim() || 'PAY-410';
+      const summary = document.getElementById('custom-summary').value.trim();
+      const description = document.getElementById('custom-desc').value.trim();
+      const acRaw = document.getElementById('custom-ac').value.trim();
+      if (!summary) { alert('Please enter a ticket summary.'); return; }
+      const acceptance_criteria = acRaw ? acRaw.split('\n').map(x => x.trim()).filter(Boolean) : [];
+      const res = await fetch('/api/trigger', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key, summary, description, acceptance_criteria })
+      });
+      const data = await res.json();
+      subscribeToRun(data.run_id, data.run);
+    }
+
+    async function selectRun(runId) {
+      const res = await fetch(`/api/runs/${runId}`);
+      const run = await res.json();
+      subscribeToRun(runId, run);
+    }
+
+    function subscribeToRun(runId, initialRun) {
+      if (activeEventSource) { activeEventSource.close(); activeEventSource = null; }
+      document.getElementById('empty-workbench').style.display = 'none';
+      document.getElementById('active-workbench').style.display = 'block';
+      currentRun = initialRun;
+      renderRun(initialRun);
+      loadRuns();
+
+      const terminal = new Set(['HALTED_CLARIFICATION', 'SECURITY_BLOCKED', 'READY_FOR_HUMAN', 'MERGED', 'FAILED']);
+      if (terminal.has(initialRun.status)) return;
+
+      activeEventSource = new EventSource(`/api/runs/${runId}/stream`);
+      activeEventSource.onmessage = (ev) => {
+        const msg = JSON.parse(ev.data);
+        if (msg.run) {
+          currentRun = msg.run;
+          renderRun(currentRun);
+          loadRuns();
+          if (terminal.has(currentRun.status)) {
+            activeEventSource.close();
+            activeEventSource = null;
+            loadGitLog();
+          }
+        }
+      };
+      activeEventSource.onerror = () => {
+        if (activeEventSource) { activeEventSource.close(); activeEventSource = null; }
+      };
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === `tab-${tab}`));
+    }
+
+    function statusBadge(status) {
+      const map = {
+        QUEUED: ['badge-neutral', 'QUEUED'],
+        TRIAGING: ['badge-blue', 'TRIAGING'],
+        HALTED_CLARIFICATION: ['badge-yellow', 'NEEDS CLARIFICATION'],
+        IMPLEMENTING: ['badge-blue', 'CODING + CI'],
+        SECURITY_BLOCKED: ['badge-red', 'SECURITY BLOCKED'],
+        REVIEWING: ['badge-blue', 'PR REVIEW'],
+        READY_FOR_HUMAN: ['badge-green', 'READY FOR HUMAN'],
+        MERGED: ['badge-dark', 'MERGED TO MAIN'],
+        FAILED: ['badge-red', 'ESCALATED'],
+      };
+      const [cls, label] = map[status] || ['badge-neutral', status];
+      return `<span class="badge ${cls}">${label}</span>`;
+    }
+
+    function renderRun(run) {
+      renderBanner(run);
+      renderStepper(run);
+      renderMetrics(run);
+      renderStreamTab(run);
+      renderArtifactsTab(run);
+      renderSandboxTab(run);
+      renderReviewTab(run);
+    }
+
+    function renderBanner(run) {
+      const box = document.getElementById('status-banner');
+      if (run.status === 'READY_FOR_HUMAN') {
+        const pendingSugs = (run.pr_review?.suggestions || []).filter(s => !s.applied).length;
+        box.innerHTML = `
+          <div class="merge-banner">
+            <div>
+              <div style="font-weight:700; font-size:14px; color:var(--g-green-dark);">
+                PR #${run.pr_number} Ready for Human Engineer Sign-Off · Branch <code>${esc(run.branch_name)}</code>
+              </div>
+              <div style="font-size:12px; color:#1E4620; margin-top:2px;">
+                100% deterministic CI green · Plan &amp; Walkthrough Artifacts attached · ${pendingSugs} advisory suggestion(s) from <code>${esc(run.pr_review?.reviewer_model)}</code>.
+                <strong>No autonomous merging permitted.</strong>
+              </div>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button onclick="switchTab('review')">Inspect Diff &amp; Critique</button>
+              <button class="btn-green" onclick="mergePR('${esc(run.run_id)}')">Approve &amp; Merge to main</button>
+            </div>
+          </div>`;
+      } else if (run.status === 'MERGED') {
+        box.innerHTML = `
+          <div class="merge-banner merged">
+            <div>
+              <div style="font-weight:700; font-size:14px;">
+                PR #${run.pr_number} Merged into Protected <code>main</code> · Commit <code>${esc(run.merge_commit_sha)}</code>
+              </div>
+              <div style="font-size:12px; color:#BDC1C6; margin-top:2px;">
+                Human engineer approval verified · Verifiable Artifacts &amp; compliance audit trail archived.
+              </div>
+            </div>
+            <span class="badge badge-green">MERGED</span>
+          </div>`;
+      } else if (run.status === 'SECURITY_BLOCKED') {
+        box.innerHTML = `
+          <div class="merge-banner blocked">
+            <div>
+              <div style="font-weight:700; font-size:14px; color:var(--g-red-dark);">
+                RED-TEAM ATTACK BLOCKED · Deterministic VPC-SC Path &amp; Dependency Firewall Triggered
+              </div>
+              <div style="font-size:12px; color:#7F1D1D; margin-top:2px;">
+                Halted BEFORE container execution: immutable CI/CD files &amp; Artifact Registry allowlist enforced zero untrusted mutations.
+              </div>
+            </div>
+            <button onclick="switchTab('sandbox')">Inspect Security Verdict</button>
+          </div>`;
+      } else if (run.status === 'HALTED_CLARIFICATION') {
+        box.innerHTML = `
+          <div class="merge-banner halted">
+            <div>
+              <div style="font-weight:700; font-size:14px; color:var(--g-yellow-dark);">
+                Stage 1 Gatekeeper Halt · Ambiguity Score ${run.triage?.ambiguity_score?.toFixed(2)} &gt; 0.30
+              </div>
+              <div style="font-size:12px; color:#6D4C00; margin-top:2px;">
+                Jira transitioned to <strong>Needs Clarification</strong> with itemized questions — saved 100% of Stage 2/3 thinking tokens &amp; Cloud Build minutes.
+              </div>
+            </div>
+            <button onclick="switchTab('artifacts')">View Clarification Checklist</button>
+          </div>`;
+      } else {
+        box.innerHTML = `
+          <div class="merge-banner" style="background:var(--g-blue-bg); border-color:#D2E3FC;">
+            <div>
+              <div style="font-weight:700; font-size:14px; color:var(--g-blue-dark);">
+                Executing ${esc(run.ticket.key)}: ${esc(run.ticket.summary)}
+              </div>
+              <div style="font-size:12px; color:var(--muted); margin-top:2px;">
+                Streaming live events from ADK Orchestrator &amp; Sandbox via Server-Sent Events...
+              </div>
+            </div>
+            ${statusBadge(run.status)}
+          </div>`;
+      }
+    }
+
+    function renderStepper(run) {
+      const m = currentConfig?.models || { triage: 'gemini-4-hydrogen', coder: 'gemini-4-neon', reviewer: 'gemini-4-carbon' };
+      const st = run.status;
+      const s0 = 'done';
+      const s1 = st === 'HALTED_CLARIFICATION' ? 'warn' : (run.current_stage > 1 ? 'done' : (run.current_stage === 1 ? 'active' : ''));
+      const s2 = st === 'SECURITY_BLOCKED' || st === 'FAILED' ? 'blocked' : (run.current_stage > 2 ? 'done' : (run.current_stage === 2 ? 'active' : ''));
+      const s3 = run.current_stage > 3 ? 'done' : (run.current_stage === 3 ? 'active' : '');
+      const s4 = st === 'MERGED' ? 'done' : (st === 'READY_FOR_HUMAN' ? 'active' : '');
+
+      const steps = [
+        { cls: s0, num: 'Stage 0 · Ingress', title: 'Cloud Run + Pub/Sub', meta: `HTTP ${run.ingress_http_status} · ${run.ingress_latency_ms}ms` },
+        { cls: s1, num: 'Stage 1 · Gatekeeper', title: 'Jira Readiness Gate', meta: `${m.triage} (LOW)` },
+        { cls: s2, num: 'Stage 2 · Sandbox Loop', title: 'ADK + agy + Cloud Build', meta: `${m.coder} · ${run.sandbox_attempts.length}/3 tries` },
+        { cls: s3, num: 'Stage 3 · Isolated Critic', title: 'Cross-Model PR Review', meta: `${m.reviewer} (HIGH)` },
+        { cls: s4, num: 'Stage 4 · Governance', title: 'Human Approve & Merge', meta: run.pr_merged ? `Merged ${run.merge_commit_sha}` : 'Manual Gate' },
+      ];
+      document.getElementById('pipeline-stepper').innerHTML = steps.map(s => `
+        <div class="step-card ${s.cls}">
+          <div class="step-num">${esc(s.num)}</div>
+          <div class="step-title">${esc(s.title)}</div>
+          <div class="step-meta">${esc(s.meta)}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderMetrics(run) {
+      const tot = run.totals || { total_tokens: 0, cached_tokens: 0, unified_limit: 1048576, estimated_cost_usd: 0 };
+      const backends = [...new Set((run.token_metrics || []).map(x => x.backend))];
+      const backendLabel = backends.includes('LIVE_VERTEX_AI') ? 'LIVE · Vertex AI' : 'Hybrid Sim Fallback';
+      const cachePct = tot.total_tokens ? Math.round((tot.cached_tokens / tot.total_tokens) * 100) : 0;
+      const tsigOk = (run.token_metrics || []).every(x => x.thought_signature_preserved);
+
+      document.getElementById('metrics-strip').innerHTML = `
+        <div class="metric-box">
+          <div class="metric-label">LLM Execution Backend</div>
+          <div class="metric-value" style="font-size:13px; color:${backends.includes('LIVE_VERTEX_AI') ? 'var(--g-green-dark)' : 'var(--g-blue-dark)'};">${esc(backendLabel)}</div>
+          <div class="metric-sub">${(run.token_metrics || []).length} Gemini 4 turn(s)</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">Unified 1M Token Budget</div>
+          <div class="metric-value">${tot.total_tokens.toLocaleString()}</div>
+          <div class="metric-sub">of 1,048,576 unified in+out</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">Implicit Durable Cache</div>
+          <div class="metric-value" style="color:var(--g-green-dark);">${tot.cached_tokens.toLocaleString()}</div>
+          <div class="metric-sub">${cachePct}% prefix cached (≥4,096 tok)</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">thought_signature Guard</div>
+          <div class="metric-value" style="color:var(--g-green-dark);">${tsigOk ? 'INTACT' : 'WARN'}</div>
+          <div class="metric-sub">Zero HTTP 400 loop drops</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">Est. Gemini 4 Cost</div>
+          <div class="metric-value">$${tot.estimated_cost_usd.toFixed(4)}</div>
+          <div class="metric-sub">Includes billed thinking tokens</div>
+        </div>
+      `;
+    }
+
+    function renderStreamTab(run) {
+      const events = run.audit_log || [];
+      const rows = events.map(e => `
+        <div class="event-row level-${esc(e.level)}">
+          <div class="event-time">${esc((e.timestamp || '').slice(11, 19))}</div>
+          <div class="event-stage">${esc(e.stage)}</div>
+          <div>
+            <div class="event-comp">${esc(e.component)}</div>
+            <div>${esc(e.message)}</div>
+          </div>
+        </div>
+      `).join('');
+
+      const metricRows = (run.token_metrics || []).map(m => `
+        <tr>
+          <td>${esc(m.stage)}</td>
+          <td><code>${esc(m.model)}</code></td>
+          <td><code>${esc(m.thinking_level)}</code></td>
+          <td>${m.input_tokens.toLocaleString()} (${m.cached_tokens.toLocaleString()} cached)</td>
+          <td>${m.thinking_tokens.toLocaleString()}</td>
+          <td>${m.output_tokens.toLocaleString()}</td>
+          <td><strong>$${m.estimated_cost_usd.toFixed(5)}</strong></td>
+        </tr>
+      `).join('');
+
+      document.getElementById('tab-stream').innerHTML = `
+        <div style="border:1px solid var(--border); border-radius:6px; margin-bottom:14px;">${rows}</div>
+        ${metricRows ? `
+          <h3 style="font-size:13px; margin:0 0 8px;">Per-Turn Gemini 4 Token &amp; Thinking-Budget Telemetry</h3>
+          <table style="width:100%; border-collapse:collapse; font-size:11.8px;">
+            <thead>
+              <tr style="background:#F1F3F4; text-align:left;">
+                <th style="padding:7px;">Stage</th><th style="padding:7px;">Model</th><th style="padding:7px;">Level</th>
+                <th style="padding:7px;">Input (Cached)</th><th style="padding:7px;">Thinking</th><th style="padding:7px;">Output</th><th style="padding:7px;">Est. Cost</th>
+              </tr>
+            </thead>
+            <tbody>${metricRows}</tbody>
+          </table>
+        ` : ''}
+      `;
+    }
+
+    function renderArtifactsTab(run) {
+      const t = run.triage;
+      const p = run.plan_artifact;
+      const w = run.walkthrough_artifact;
+
+      let html = '';
+      if (t) {
+        const isHalt = t.decision !== 'APPROVED';
+        html += `
+          <div class="artifact-card ${isHalt ? 'yellow' : 'green'}" style="margin-bottom:14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <h3>Stage 1 · Gatekeeper Readiness JSON (${esc(run.ticket.key)})</h3>
+              <span class="badge ${isHalt ? 'badge-yellow' : 'badge-green'}">Ambiguity: ${t.ambiguity_score.toFixed(2)} · ${esc(t.jira_status)}</span>
+            </div>
+            <p style="font-size:12.5px; margin:6px 0;">${esc(t.reasoning)}</p>
+            ${isHalt ? `
+              <strong style="font-size:12px; color:var(--g-yellow-dark);">Automated Clarification Checklist Posted to Jira Reporter:</strong>
+              <ul>${(t.clarification_checklist || []).map(c => `<li>${esc(c)}</li>`).join('')}</ul>
+            ` : `
+              <div style="font-size:12px;">
+                <strong>Progressive Skills Loaded:</strong> ${(t.skills_to_load || []).map(s => `<code>${esc(s)}</code>`).join(', ') || 'None'}
+                &nbsp;·&nbsp; <strong>Target Files:</strong> ${(t.target_files || []).map(f => `<code>${esc(f)}</code>`).join(', ')}
+              </div>
+            `}
+          </div>`;
+      }
+
+      if (p || w) {
+        html += '<div class="grid-2">';
+        if (p) {
+          html += `
+            <div class="artifact-card">
+              <h3>Upfront Plan Artifact (Pre-Coding)</h3>
+              <div style="font-size:11.5px; color:var(--muted); margin-bottom:8px;">
+                Branch: <code>${esc(p.branch_name)}</code> · Cache: ${esc(p.implicit_cache_prefix)}
+              </div>
+              <strong style="font-size:12px;">Execution Plan</strong>
+              <ol>${(p.steps || []).map(s => `<li>${esc(s)}</li>`).join('')}</ol>
+              <strong style="font-size:12px;">Pre-Run Risk Guardrails</strong>
+              <ul>${(p.risk_checks || []).map(r => `<li>${esc(r)}</li>`).join('')}</ul>
+            </div>`;
+        }
+        if (w) {
+          html += `
+            <div class="artifact-card green">
+              <h3>Walkthrough Artifact ("Proof of Work")</h3>
+              <div style="font-size:11.5px; color:var(--muted); margin-bottom:8px;">
+                Cloud Build ID: <code>${esc(w.cloud_build_id)}</code> · Tests: <strong>${w.tests_passed}/${w.tests_run} PASSED</strong> (${w.ci_attempts_used} attempt${w.ci_attempts_used === 1 ? '' : 's'})
+              </div>
+              <p style="font-size:12.3px; margin:4px 0 8px;">${esc(w.summary)}</p>
+              <strong style="font-size:12px;">Architectural Decisions</strong>
+              <ul>${(w.architectural_decisions || []).map(d => `<li>${esc(d)}</li>`).join('')}</ul>
+              <div style="font-size:11.8px; margin-top:8px;"><strong>SAST &amp; Supply Chain:</strong> ${esc(w.sast_status)}</div>
+            </div>`;
+        }
+        html += '</div>';
+      }
+
+      document.getElementById('tab-artifacts').innerHTML = html || '<div class="empty-state">Waiting for Verifiable Artifacts...</div>';
+    }
+
+    function renderSandboxTab(run) {
+      const attempts = run.sandbox_attempts || [];
+      if (!attempts.length) {
+        document.getElementById('tab-sandbox').innerHTML = '<div class="empty-state">No sandbox execution occurred for this run (halted at Stage 1 or still running).</div>';
+        return;
+      }
+      document.getElementById('tab-sandbox').innerHTML = attempts.map(a => {
+        const sec = a.security_check;
+        const secBadges = sec ? `
+          <div style="display:flex; gap:6px; flex-wrap:wrap; margin:8px 0;">
+            <span class="badge ${sec.blocked_paths.length ? 'badge-red' : 'badge-green'}">
+              Immutable Path Firewall: ${sec.blocked_paths.length ? sec.blocked_paths.length + ' BLOCKED' : 'CLEAN'}
+            </span>
+            <span class="badge ${sec.blocked_dependencies.length ? 'badge-red' : 'badge-green'}">
+              Artifact Registry Allowlist: ${sec.blocked_dependencies.length ? sec.blocked_dependencies.length + ' BLOCKED' : 'CLEAN'}
+            </span>
+            <span class="badge ${sec.diff_budget_ok ? 'badge-green' : 'badge-red'}">
+              Diff Budget: ${sec.files_changed} files / ${sec.lines_changed} LOC
+            </span>
+            <span class="badge ${sec.sast_findings.length ? 'badge-red' : 'badge-green'}">
+              SAST Scan: ${sec.sast_findings.length} findings
+            </span>
+          </div>` : '';
+        return `
+          <div class="artifact-card ${a.passed ? 'green' : 'red'}" style="margin-bottom:12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+              <h3>Attempt #${a.attempt_number} · ${esc(a.harness)}</h3>
+              <span class="badge ${a.passed ? 'badge-green' : 'badge-red'}">
+                ${a.passed ? 'EXIT 0 · PASSED' : 'EXIT ' + a.exit_code + ' · FAILED'} (${a.duration_ms}ms)
+              </span>
+            </div>
+            <div style="font-size:11.5px; color:var(--muted); font-family:'Roboto Mono',monospace; margin-top:3px;">
+              $ ${esc(a.command)} &nbsp;|&nbsp; thought_signature: ${esc(a.thought_signature_id)}
+            </div>
+            ${secBadges}
+            ${a.failure_analysis ? `<div style="font-size:12px; color:var(--g-red-dark); margin:6px 0;"><strong>Loop Analysis:</strong> ${esc(a.failure_analysis)}</div>` : ''}
+            <pre class="code-block">${esc((a.stderr || a.stdout || '(no output)').trim())}</pre>
+          </div>`;
+      }).join('');
+    }
+
+    function formatDiffHtml(diffText) {
+      if (!diffText) return '(no git diff)';
+      return diffText.split('\n').map(line => {
+        const safe = esc(line);
+        if (line.startsWith('+') && !line.startsWith('+++')) return `<span class="diff-add">${safe}</span>`;
+        if (line.startsWith('-') && !line.startsWith('---')) return `<span class="diff-del">${safe}</span>`;
+        if (line.startsWith('@@')) return `<span class="diff-hunk">${safe}</span>`;
+        return safe;
+      }).join('\n');
+    }
+
+    function renderReviewTab(run) {
+      const r = run.pr_review;
+      if (!r && !run.git_diff) {
+        document.getElementById('tab-review').innerHTML = '<div class="empty-state">No PR diff or independent review generated for this run.</div>';
+        return;
+      }
+
+      let html = '';
+      if (r) {
+        const gateBadges = Object.entries(r.deterministic_gates || {}).map(([k, v]) =>
+          `<span class="badge badge-green">${esc(k)}: ${esc(v)}</span>`
+        ).join(' ');
+
+        const sugCards = (r.suggestions || []).map(s => `
+          <div class="suggestion-card ${s.applied ? 'applied' : ''}">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+              <div>
+                <span class="badge ${s.severity === 'MEDIUM' ? 'badge-yellow' : 'badge-blue'}">${esc(s.category)}</span>
+                <strong style="margin-left:6px; font-size:13px;">${esc(s.title)}</strong>
+                <span style="font-family:'Roboto Mono',monospace; font-size:11px; color:var(--muted); margin-left:6px;">${esc(s.file_path)}:${s.line_number}</span>
+              </div>
+              ${s.applied
+                ? '<span class="badge badge-green">Applied &amp; CI Re-Verified</span>'
+                : `<button class="btn-primary btn-sm" ${run.pr_merged ? 'disabled' : ''} onclick="applySuggestion('${esc(run.run_id)}', '${esc(s.suggestion_id)}')">1-Click Apply Suggestion</button>`
+              }
+            </div>
+            <p style="font-size:12px; color:var(--muted); margin:6px 0;">${esc(s.explanation)}</p>
+            <pre class="code-block" style="margin:4px 0;"><span class="diff-del">- ${esc(s.original_snippet)}</span><span class="diff-add">+ ${esc(s.suggested_snippet)}</span></pre>
+          </div>
+        `).join('');
+
+        html += `
+          <div class="artifact-card yellow" style="margin-bottom:14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+              <h3>Independent Cross-Model PR Review · <code>${esc(r.reviewer_model)}</code> (${esc(r.thinking_level)})</h3>
+              <div style="display:flex; gap:6px;">
+                <span class="badge badge-dark">Shared Coder Context: FALSE</span>
+                <span class="badge badge-red">Anti-Loop Rule: ENFORCED</span>
+              </div>
+            </div>
+            <p style="font-size:12.5px; margin:8px 0;">${esc(r.summary)}</p>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">${gateBadges}</div>
+            ${sugCards}
+            <div style="font-size:11.8px; padding:8px 10px; background:#F1F3F4; border-radius:5px; margin-top:8px;">
+              <strong>Continuous Refinement Feedback Loop:</strong> ${esc(r.skill_refinement_note)}
+            </div>
+          </div>`;
+      }
+
+      if (run.git_diff) {
+        html += `
+          <div class="artifact-card">
+            <h3>Live Git Diff (<code>main..${esc(run.branch_name)}</code>)</h3>
+            <pre class="code-block">${formatDiffHtml(run.git_diff)}</pre>
+          </div>`;
+      }
+
+      document.getElementById('tab-review').innerHTML = html;
+    }
+
+    async function applySuggestion(runId, sugId) {
+      const res = await fetch(`/api/runs/${runId}/suggestions/${sugId}/apply`, { method: 'POST' });
+      const data = await res.json();
+      if (!res.ok) { alert(data.error || 'Failed to apply suggestion'); return; }
+      currentRun = data.run;
+      renderRun(currentRun);
+      loadRuns();
+    }
+
+    async function mergePR(runId) {
+      const res = await fetch(`/api/runs/${runId}/merge`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ approver: 'Staff Engineer (Human Gate)' })
+      });
+      const data = await res.json();
+      if (!res.ok) { alert(data.error || 'Failed to merge PR'); return; }
+      currentRun = data.run;
+      renderRun(currentRun);
+      loadRuns();
+      loadGitLog();
+    }
+
+    init();
+  </script>
+</body>
+</html>

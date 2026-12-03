@@ -1,0 +1,16 @@
+.git
+.gitignore
+__pycache__
+*.pyc
+.pytest_cache
+.runtime_data
+.venv
+venv
+*.tar.gz
+*.zip
+tests
+infra
+deploy.sh
+teardown.sh
+README.md
+.DS_Store

@@ -1,0 +1,26 @@
+# Cloud Build pipeline to build and push the Cloud Run Control Plane image
+substitutions:
+  _IMAGE_URI: "us-central1-docker.pkg.dev/${PROJECT_ID}/coding-agent-repo/control-plane:latest"
+
+steps:
+  - name: gcr.io/cloud-builders/docker
+    id: build-image
+    args:
+      - build
+      - -f
+      - Dockerfile.txt
+      - -t
+      - ${_IMAGE_URI}
+      - .
+
+  - name: gcr.io/cloud-builders/docker
+    id: push-image
+    args:
+      - push
+      - ${_IMAGE_URI}
+
+images:
+  - ${_IMAGE_URI}
+
+options:
+  logging: CLOUD_LOGGING_ONLY
